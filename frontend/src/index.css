@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+/* Neutral placeholder theme only. Brand colours come later. */
+:root {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+}
