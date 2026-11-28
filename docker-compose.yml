@@ -25,6 +25,8 @@ services:
     environment:
       APP_NAME: Surplus Food
       DATABASE_URL: postgresql+asyncpg://app:app@db:5432/app
+      # macOS bind mounts don't emit inotify events; poll so --reload works.
+      WATCHFILES_FORCE_POLLING: "true"
     ports:
       - "8000:8000"
     volumes:
