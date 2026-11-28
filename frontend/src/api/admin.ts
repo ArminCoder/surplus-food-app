@@ -1,0 +1,87 @@
+import { apiFetch } from './client'
+
+export interface Admin {
+  id: string
+  email: string
+}
+
+export interface Partner {
+  id: string
+  name: string
+  legal_name: string | null
+  contact_name: string
+  contact_phone: string
+  contact_email: string
+  fee_per_bag: number
+  free_until: string
+  active: boolean
+  created_at: string
+}
+
+export interface Store {
+  id: string
+  partner_id: string
+  name: string
+  address: string
+  municipality: string
+  lat: number
+  lng: number
+  category: string
+  photo_url: string | null
+  description: string | null
+  active: boolean
+}
+
+export interface Staff {
+  id: string
+  partner_id: string
+  email: string
+  name: string
+  active: boolean
+}
+
+export interface PartnerCreate {
+  name: string
+  legal_name?: string | null
+  contact_name: string
+  contact_phone: string
+  contact_email: string
+  fee_per_bag?: number
+}
+
+export interface StoreCreate {
+  partner_id: string
+  name: string
+  address: string
+  municipality: string
+  lat: number
+  lng: number
+  category: string
+}
+
+export interface StaffCreate {
+  partner_id: string
+  email: string
+  password: string
+  name: string
+}
+
+function post<T>(path: string, body: unknown): Promise<T> {
+  return apiFetch<T>(path, { method: 'POST', body: JSON.stringify(body) })
+}
+
+export const adminApi = {
+  me: () => apiFetch<Admin>('/api/v1/admin/me'),
+  login: (email: string, password: string) =>
+    post<Admin>('/api/v1/admin/auth/login', { email, password }),
+  logout: () => post<{ status: string }>('/api/v1/admin/auth/logout', {}),
+
+  listPartners: () => apiFetch<Partner[]>('/api/v1/admin/partners'),
+  createPartner: (body: PartnerCreate) => post<Partner>('/api/v1/admin/partners', body),
+
+  listStores: () => apiFetch<Store[]>('/api/v1/admin/stores'),
+  createStore: (body: StoreCreate) => post<Store>('/api/v1/admin/stores', body),
+
+  listStaff: () => apiFetch<Staff[]>('/api/v1/admin/staff'),
+  createStaff: (body: StaffCreate) => post<Staff>('/api/v1/admin/staff', body),
+}

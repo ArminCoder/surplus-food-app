@@ -4,7 +4,15 @@
     "loading": "Učitavanje…"
   },
   "common": {
-    "comingSoon": "Uskoro."
+    "comingSoon": "Uskoro.",
+    "loading": "Učitavanje…",
+    "save": "Sačuvaj",
+    "cancel": "Otkaži",
+    "empty": "Nema podataka.",
+    "active": "Aktivan",
+    "yes": "Da",
+    "no": "Ne",
+    "error": "Došlo je do greške."
   },
   "health": {
     "label": "Status servera",
@@ -16,6 +24,58 @@
     "title": "Partner panel"
   },
   "admin": {
-    "title": "Admin"
+    "title": "Admin",
+    "login": {
+      "title": "Admin prijava",
+      "email": "Email",
+      "password": "Lozinka",
+      "submit": "Prijava",
+      "error": "Pogrešan email ili lozinka."
+    },
+    "nav": {
+      "partners": "Partneri",
+      "stores": "Objekti",
+      "staff": "Nalozi osoblja",
+      "logout": "Odjava",
+      "loggedInAs": "Prijavljeni kao"
+    },
+    "partners": {
+      "title": "Partneri",
+      "name": "Naziv",
+      "legalName": "Pravni naziv",
+      "contactName": "Kontakt osoba",
+      "contactPhone": "Kontakt telefon",
+      "contactEmail": "Kontakt email",
+      "feePerBag": "Naknada po paketu (feninga)",
+      "freeUntil": "Besplatno do",
+      "create": "Dodaj partnera"
+    },
+    "stores": {
+      "title": "Objekti",
+      "partner": "Partner",
+      "name": "Naziv",
+      "address": "Adresa",
+      "municipality": "Opština",
+      "lat": "Lat",
+      "lng": "Lng",
+      "category": "Kategorija",
+      "create": "Dodaj objekat"
+    },
+    "staff": {
+      "title": "Nalozi osoblja",
+      "partner": "Partner",
+      "email": "Email",
+      "password": "Lozinka",
+      "name": "Ime",
+      "create": "Dodaj nalog"
+    },
+    "categories": {
+      "bakery": "Pekara",
+      "pastry": "Slastičarna",
+      "restaurant": "Restoran",
+      "grocery": "Market",
+      "hotel": "Hotel",
+      "other": "Ostalo"
+    }
   }
 }
