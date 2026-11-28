@@ -22,4 +22,34 @@ Project: a web app where Sarajevo shops sell unsold end-of-day food as low-price
 
 ## Commands
 
-Filled in during milestone M1 (run, test, lint, migrate, seed).
+Docker is the canonical environment (backend runs on Python 3.12). Run from the repo root.
+
+Run everything (postgres, backend, worker, frontend):
+
+```
+docker compose up --build
+```
+
+- Frontend (dev): http://localhost:5173
+- Backend health: http://localhost:8000/api/v1/health
+- API docs: http://localhost:8000/api/v1/docs
+
+Backend:
+
+```
+docker compose run --rm backend pytest            # tests
+docker compose run --rm backend ruff check .      # lint
+docker compose run --rm backend ruff format .     # format
+```
+
+Frontend (from `frontend/`, Node 24 on the host):
+
+```
+npm install        # first time
+npm run dev        # dev server
+npm run lint       # oxlint
+npm run build      # type-check (tsc -b) + production build
+```
+
+Migrate / seed / create-admin: added in M2 (Alembic migrations, `python -m app.cli seed`,
+`python -m app.cli create-admin`). Not available yet.
