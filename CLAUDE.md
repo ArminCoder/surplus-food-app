@@ -51,5 +51,13 @@ npm run lint       # oxlint
 npm run build      # type-check (tsc -b) + production build
 ```
 
-Migrate / seed / create-admin: added in M2 (Alembic migrations, `python -m app.cli seed`,
-`python -m app.cli create-admin`). Not available yet.
+Migrate, seed and create an admin:
+
+```
+docker compose run --rm backend alembic upgrade head
+docker compose run --rm backend python -m app.cli seed
+docker compose run --rm backend python -m app.cli create-admin --email you@example.com
+```
+
+- `seed` is idempotent (safe to run twice). It prints the demo admin and staff logins.
+- New migrations: `docker compose run --rm backend alembic revision --autogenerate -m "..."`.

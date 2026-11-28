@@ -6,9 +6,10 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY pyproject.toml ./
+COPY pyproject.toml alembic.ini ./
 COPY app ./app
 COPY tests ./tests
+COPY alembic ./alembic
 
 RUN pip install --upgrade pip && pip install -e ".[dev]"
 
