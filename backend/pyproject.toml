@@ -41,6 +41,10 @@ select = ["E", "F", "I", "UP", "B"]
 # Alembic autogenerates long single-line column definitions.
 "alembic/versions/*" = ["E501"]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI uses function calls in argument defaults for dependency injection.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
