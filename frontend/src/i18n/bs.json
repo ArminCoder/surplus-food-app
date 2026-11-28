@@ -1,0 +1,21 @@
+{
+  "app": {
+    "tagline": "Spasi hranu, uštedi novac.",
+    "loading": "Učitavanje…"
+  },
+  "common": {
+    "comingSoon": "Uskoro."
+  },
+  "health": {
+    "label": "Status servera",
+    "checking": "Provjeravam…",
+    "ok": "Server je dostupan",
+    "error": "Server nije dostupan"
+  },
+  "partner": {
+    "title": "Partner panel"
+  },
+  "admin": {
+    "title": "Admin"
+  }
+}
