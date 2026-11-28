@@ -12,6 +12,7 @@ dependencies = [
     "asyncpg==0.30.0",
     "alembic==1.14.0",
     "apscheduler==3.11.0",
+    "argon2-cffi==23.1.0",
 ]
 
 [project.optional-dependencies]
@@ -35,6 +36,10 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic autogenerates long single-line column definitions.
+"alembic/versions/*" = ["E501"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
