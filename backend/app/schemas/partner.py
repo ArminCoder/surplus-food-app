@@ -217,3 +217,15 @@ class TodayRead(BaseModel):
 
 class OfferQuantityUpdate(BaseModel):
     quantity: int
+
+
+# --- Partner numbers (M7) ---
+
+
+class PartnerStatsRead(BaseModel):
+    bags_offered: int
+    bags_sold: int
+    bags_picked_up: int
+    bags_no_show: int
+    money_earned: int  # feninga, Σ price_snapshot × quantity over picked_up
+    fee: int  # feninga, Σ fee_snapshot over picked_up

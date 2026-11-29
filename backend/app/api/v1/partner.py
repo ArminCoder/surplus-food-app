@@ -6,7 +6,7 @@ Every store/offer/reservation route is scoped to the staff member's own partner.
 
 import uuid
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import clear_auth_cookies, require_staff, set_auth_cookies
@@ -17,6 +17,7 @@ from app.models import PartnerStaff, Reservation
 from app.schemas.partner import (
     OfferQuantityUpdate,
     OfferRead,
+    PartnerStatsRead,
     PickupByCodeRequest,
     ReservationRead,
     StaffLoginRequest,
@@ -26,7 +27,7 @@ from app.schemas.partner import (
     WeeklyPlanPut,
     WeeklyPlanRead,
 )
-from app.services import auth, offers, partners, pickups
+from app.services import auth, offers, partners, pickups, statements
 from app.sms import get_sms_provider
 
 
@@ -185,3 +186,15 @@ async def undo(
 ) -> ReservationRead:
     reservation = await pickups.get_reservation_for_staff(session, reservation_id, staff.partner_id)
     return _reservation_read(await pickups.undo(session, reservation, RealClock()))
+
+
+# --- Numbers (M7) ---
+
+
+@router.get("/stats", response_model=PartnerStatsRead)
+async def stats(
+    month: str = Query(..., pattern=r"^\d{4}-\d{2}$"),
+    staff: PartnerStaff = Depends(require_staff),
+    session: AsyncSession = Depends(get_session),
+):
+    return await statements.partner_stats(session, staff.partner_id, month)
