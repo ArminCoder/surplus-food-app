@@ -21,7 +21,60 @@
     "error": "Server nije dostupan"
   },
   "partner": {
-    "title": "Partner panel"
+    "title": "Partner panel",
+    "login": {
+      "title": "Prijava za objekat",
+      "email": "Email",
+      "password": "Lozinka",
+      "submit": "Prijava",
+      "error": "Pogrešan email ili lozinka."
+    },
+    "nav": {
+      "today": "Danas",
+      "weeklyPlan": "Sedmični plan",
+      "store": "Objekat",
+      "logout": "Odjava"
+    },
+    "today": {
+      "title": "Danas",
+      "noOffer": "Danas nema ponude za ovaj objekat.",
+      "offered": "Ponuđeno",
+      "reserved": "Rezervisano",
+      "pickedUp": "Preuzeto",
+      "quantity": "Količina paketa",
+      "pickupWindow": "Preuzimanje",
+      "codePlaceholder": "Unesi kod (uskoro)",
+      "cancelToday": "Otkaži za danas",
+      "cancelConfirm": "Potvrdi otkazivanje",
+      "cancelBack": "Nazad",
+      "cancelled": "Ponuda je otkazana za danas.",
+      "reservations": "Rezervacije",
+      "noReservations": "Još nema rezervacija.",
+      "belowReserved": "Količina ne može biti manja od broja rezervacija."
+    },
+    "weekly": {
+      "title": "Sedmični plan",
+      "active": "Aktivan",
+      "quantity": "Količina",
+      "price": "Cijena (feninga)",
+      "originalValue": "Originalna vrijednost (feninga)",
+      "pickupStart": "Od",
+      "pickupEnd": "Do",
+      "bagDescription": "Opis paketa",
+      "copyToAll": "Kopiraj na sve dane",
+      "save": "Sačuvaj plan",
+      "saved": "Plan je sačuvan.",
+      "invalid": "Provjerite vrijednosti: cijena niža od originalne, količina ≥ 1, kraj nakon početka."
+    },
+    "days": {
+      "0": "Ponedjeljak",
+      "1": "Utorak",
+      "2": "Srijeda",
+      "3": "Četvrtak",
+      "4": "Petak",
+      "5": "Subota",
+      "6": "Nedjelja"
+    }
   },
   "admin": {
     "title": "Admin",
