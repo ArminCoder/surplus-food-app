@@ -9,9 +9,11 @@ from fastapi import FastAPI
 from app.api.v1 import admin, partner, user
 from app.core.config import settings
 from app.core.errors import register_error_handlers
+from app.core.logging import setup_logging
 
 
 def create_app() -> FastAPI:
+    setup_logging()
     app = FastAPI(
         title=settings.APP_NAME,
         version="0.1.0",
