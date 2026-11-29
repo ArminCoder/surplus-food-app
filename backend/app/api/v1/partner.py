@@ -1,7 +1,7 @@
-"""Partner panel API (M4): staff login, weekly plan, today's offer edits.
+"""Partner panel API: staff login, weekly plan, today's offer edits (M4), and the
+pickup flow — pickup, pickup-by-code, no-show, undo (M6).
 
-Reservations list, pickup, no-show and undo are added in M5/M6. Every store/offer
-route is scoped to the staff member's own partner.
+Every store/offer/reservation route is scoped to the staff member's own partner.
 """
 
 import uuid
@@ -13,10 +13,11 @@ from app.api.deps import clear_auth_cookies, require_staff, set_auth_cookies
 from app.core.clock import RealClock
 from app.core.security import AUD_PARTNER
 from app.db import get_session
-from app.models import PartnerStaff
+from app.models import PartnerStaff, Reservation
 from app.schemas.partner import (
     OfferQuantityUpdate,
     OfferRead,
+    PickupByCodeRequest,
     ReservationRead,
     StaffLoginRequest,
     StaffMeRead,
@@ -25,8 +26,22 @@ from app.schemas.partner import (
     WeeklyPlanPut,
     WeeklyPlanRead,
 )
-from app.services import auth, offers, partners
+from app.services import auth, offers, partners, pickups
 from app.sms import get_sms_provider
+
+
+def _reservation_read(reservation: Reservation, name: str | None = None) -> ReservationRead:
+    return ReservationRead(
+        id=reservation.id,
+        name=name,
+        quantity=reservation.quantity,
+        pickup_code=reservation.pickup_code,
+        status=reservation.status,
+        picked_up_at=reservation.picked_up_at,
+        fee_snapshot=reservation.fee_snapshot,
+        created_at=reservation.created_at,
+    )
+
 
 router = APIRouter(prefix="/partner", tags=["partner"])
 
@@ -104,17 +119,7 @@ async def get_today(
     offer, reservations = await offers.get_today(session, store, RealClock())
     return TodayRead(
         offer=OfferRead.model_validate(offer) if offer is not None else None,
-        reservations=[
-            ReservationRead(
-                id=r.id,
-                name=name,
-                quantity=r.quantity,
-                pickup_code=r.pickup_code,
-                status=r.status,
-                created_at=r.created_at,
-            )
-            for r, name in reservations
-        ],
+        reservations=[_reservation_read(r, name) for r, name in reservations],
     )
 
 
@@ -137,3 +142,46 @@ async def cancel_offer(
 ):
     offer = await offers.get_offer_for_staff(session, offer_id, staff)
     return await offers.cancel_offer_today(session, offer, get_sms_provider(), RealClock())
+
+
+# --- Pickup flow (M6) ---
+
+
+@router.post("/reservations/{reservation_id}/pickup", response_model=ReservationRead)
+async def pickup(
+    reservation_id: uuid.UUID,
+    staff: PartnerStaff = Depends(require_staff),
+    session: AsyncSession = Depends(get_session),
+) -> ReservationRead:
+    reservation = await pickups.get_reservation_for_staff(session, reservation_id, staff.partner_id)
+    return _reservation_read(await pickups.pickup(session, reservation, RealClock()))
+
+
+@router.post("/reservations/pickup-by-code", response_model=ReservationRead)
+async def pickup_by_code(
+    body: PickupByCodeRequest,
+    staff: PartnerStaff = Depends(require_staff),
+    session: AsyncSession = Depends(get_session),
+) -> ReservationRead:
+    store = await partners.get_store_for_staff(session, body.store_id, staff)
+    return _reservation_read(await pickups.pickup_by_code(session, store, body.code, RealClock()))
+
+
+@router.post("/reservations/{reservation_id}/no-show", response_model=ReservationRead)
+async def no_show(
+    reservation_id: uuid.UUID,
+    staff: PartnerStaff = Depends(require_staff),
+    session: AsyncSession = Depends(get_session),
+) -> ReservationRead:
+    reservation = await pickups.get_reservation_for_staff(session, reservation_id, staff.partner_id)
+    return _reservation_read(await pickups.mark_no_show(session, reservation, RealClock()))
+
+
+@router.post("/reservations/{reservation_id}/undo", response_model=ReservationRead)
+async def undo(
+    reservation_id: uuid.UUID,
+    staff: PartnerStaff = Depends(require_staff),
+    session: AsyncSession = Depends(get_session),
+) -> ReservationRead:
+    reservation = await pickups.get_reservation_for_staff(session, reservation_id, staff.partner_id)
+    return _reservation_read(await pickups.undo(session, reservation, RealClock()))

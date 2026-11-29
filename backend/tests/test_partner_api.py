@@ -9,10 +9,12 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 import app.models  # noqa: F401
+from app.core.clock import RealClock
 from app.core.security import AUD_ADMIN, create_token, hash_password
 from app.db import Base, get_session
 from app.main import app
-from app.models import Offer, Partner, PartnerStaff, Store
+from app.models import Offer, Partner, PartnerStaff, Reservation, Store, User
+from app.services import offers as offers_service
 from tests.dbutil import create_database, db_url, drop_database
 
 PARTNER_API_DB = "surplus_partner_api_test"
@@ -95,6 +97,68 @@ async def _make_partner_with_staff(
         return store.id, offer.id
 
 
+async def _seed_reserved(
+    factory: async_sessionmaker, *, email: str, code: str = "K7M4P"
+) -> tuple[uuid.UUID, uuid.UUID]:
+    """Partner + staff + today's offer + a reserved reservation. Returns (store_id, res_id)."""
+    today = offers_service._local_date(RealClock())
+    now = datetime.now(UTC)
+    async with factory() as session:
+        partner = Partner(
+            name=f"P-{uuid.uuid4().hex[:8]}",
+            contact_name="K",
+            contact_phone="+38733000000",
+            contact_email="c@example.com",
+            free_until=today,
+        )
+        session.add(partner)
+        await session.flush()
+        store = Store(
+            partner_id=partner.id,
+            name="Objekat",
+            address="Adresa 1",
+            municipality="Centar",
+            lat=43.85,
+            lng=18.42,
+            category="bakery",
+        )
+        session.add(store)
+        session.add(
+            PartnerStaff(
+                partner_id=partner.id,
+                email=email,
+                password_hash=hash_password(STAFF_PASSWORD),
+                name="Osoblje",
+            )
+        )
+        await session.flush()
+        offer = Offer(
+            store_id=store.id,
+            date=today,
+            quantity_total=5,
+            quantity_reserved=1,
+            price=400,
+            original_value=1200,
+            pickup_start=now + timedelta(hours=1),
+            pickup_end=now + timedelta(hours=3),
+            bag_description="Mix",
+        )
+        user = User(phone=f"+387{uuid.uuid4().int % 10**9:09d}", name="Amar")
+        session.add_all([offer, user])
+        await session.flush()
+        reservation = Reservation(
+            offer_id=offer.id,
+            user_id=user.id,
+            quantity=1,
+            pickup_code=code,
+            status="reserved",
+            price_snapshot=400,
+        )
+        session.add(reservation)
+        await session.commit()
+        return store.id, reservation.id
+
+
 async def _login(client: AsyncClient, email: str, password: str = STAFF_PASSWORD):
     return await client.post(
         "/api/v1/partner/auth/login", json={"email": email, "password": password}
@@ -148,3 +212,26 @@ async def test_eleventh_failed_staff_login_is_refused(
     resp = await _login(client, "a@shop.local", "wrong")
     assert resp.status_code == 429
     assert resp.json()["code"] == "too_many_attempts"
+
+
+async def test_pickup_by_code(client: AsyncClient, api_db: async_sessionmaker) -> None:
+    store_id, _ = await _seed_reserved(api_db, email="a@shop.local", code="K7M4P")
+    await _login(client, "a@shop.local")
+
+    resp = await client.post(
+        "/api/v1/partner/reservations/pickup-by-code",
+        json={"store_id": str(store_id), "code": "k7m4p"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == "picked_up"
+
+
+async def test_staff_cannot_pickup_other_partner_reservation(
+    client: AsyncClient, api_db: async_sessionmaker
+) -> None:
+    await _seed_reserved(api_db, email="a@shop.local", code="AAAAA")
+    _, b_reservation_id = await _seed_reserved(api_db, email="b@shop.local", code="BBBBB")
+
+    await _login(client, "a@shop.local")
+    resp = await client.post(f"/api/v1/partner/reservations/{b_reservation_id}/pickup")
+    assert resp.status_code == 404

@@ -191,7 +191,7 @@ class OfferRead(BaseModel):
 
 
 class ReservationRead(BaseModel):
-    """Light view for the Today list: customer name, code and status."""
+    """Today-list view: customer name, code, status and pickup/fee details."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -200,7 +200,14 @@ class ReservationRead(BaseModel):
     quantity: int
     pickup_code: str
     status: str
+    picked_up_at: datetime | None = None
+    fee_snapshot: int | None = None
     created_at: datetime
+
+
+class PickupByCodeRequest(BaseModel):
+    store_id: uuid.UUID
+    code: str
 
 
 class TodayRead(BaseModel):
