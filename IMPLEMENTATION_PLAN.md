@@ -242,6 +242,81 @@ Prompt:
 
 > Build milestone M9: production compose, nginx config and a backup script. Do not run anything on the server. Give me the exact commands to run there myself.
 
+## Post-v1: Ručak danas (lunch today)
+
+A second product on the **same app**, not a separate one. The whole value is the cross-sell:
+restaurants post one daily lunch menu, customers see today's lunch nearby at 11:00, and from
+15:00 the same card flips to that shop's surplus bag and reuses the existing reserve/pickup flow.
+One partner, one sales visit, two products. It reuses the partner/store, geo, admin, auth,
+notifications and PWA already built, so a separate app would only duplicate all of that. Kept as
+its own module (`services/lunch/`, `api/v1/lunch/`, `routes/lunch/`, own models) so it stays
+cleanly separable from the reservation core.
+
+**Build only after v1 (M1–M9) ships, and only if the validation gate passes.** Full feature
+brief (models, API, jobs, money, risks) lives in the "Dnevni meni plan" doc.
+
+### Validation gate (before writing any M10 code)
+
+- Run the two-week **manual** test alongside M4–M9: post a few restaurants' menus by hand to a
+  Viber/WhatsApp/Telegram channel, measure follower and restaurant uptake.
+- **Go** if ~300 followers and ≥5 restaurants self-posting. **Stop / shelve** if <100 followers.
+  No code before this passes.
+
+### Dependencies to approve (not in BRIEF.md section 3 — ask first)
+
+- A **messaging bot / webhook** (Viber, with WhatsApp or Telegram as fallback). Viber bot pricing
+  is still an open question — decide the channel before M11.
+- An **AI vision parse** (menu photo → structured items). New LLM dependency and per-call cost;
+  Claude vision models fit. Needs a moderation/approval queue so no bad parse goes live.
+
+| # | Milestone | Rough time |
+| --- | --- | --- |
+| 10 | Lunch data model, API, manual admin entry, Ručak danas screen | 2 evenings |
+| 11 | Messaging webhook, AI menu parse, draft/approve queue, jobs | 3 evenings |
+| 12 | Favourites, notifications, Istaknuto (featured) placement | 2 evenings |
+
+### M10. Lunch data model, API, Ručak danas screen
+
+Tasks:
+
+- Models: `DailyMenu`, `MenuItem`, `FavoritePartner`; add lunch fields to `partners`/`stores`
+  (`lunch_from`, `lunch_to`, `has_daily_menu`, `zone`, `trusted`). One migration.
+- `GET /api/v1/lunch/today` (by zone/distance), `GET /api/v1/lunch/partners/{id}`.
+- Admin/staff can enter and edit today's menu by hand (no AI yet).
+- Customer "Ručak danas" tab: today's menus nearby; after 15:00 a card links to the existing
+  surplus bag buy flow for that store.
+
+Done when:
+
+- [ ] A menu entered for today shows in `/lunch/today` for the right zone (test).
+- [ ] After 15:00 a store's lunch card points at its live offer; before, it shows the menu (test, fixed clock).
+
+### M11. Messaging webhook, AI parse, approve queue
+
+Tasks:
+
+- `POST /api/v1/webhooks/<channel>` receives a restaurant's menu photo.
+- `services/lunch/` parses the photo with the vision model into draft `MenuItem`s.
+- Draft queue: a human approves or edits before it goes live. Jobs: 10:00 reminder to post,
+  11:00 notify, 23:59 expire today's menus. All times via `Clock`, all rules in `services/`.
+
+Done when:
+
+- [ ] A posted photo becomes a draft menu, never a live one, until approved (test).
+- [ ] The expire job clears today's menus idempotently (test).
+
+### M12. Favourites, notifications, Istaknuto
+
+Tasks:
+
+- `POST`/`DELETE /api/v1/lunch/favorites`; notify favouriters when their place posts.
+- Istaknuto (featured) placement for paying partners (30–50 KM/month), marked in listings.
+
+Done when:
+
+- [ ] Favouriting a partner and a new menu triggers one notification (test).
+- [ ] A featured partner sorts above non-featured within the same zone (test).
+
 ## Open decisions (not for Claude Code)
 
 - App name and domain. Until then everything uses `APP_NAME`.
