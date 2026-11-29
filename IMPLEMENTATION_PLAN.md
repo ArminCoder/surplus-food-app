@@ -257,10 +257,12 @@ brief (models, API, jobs, money, risks) lives in the "Dnevni meni plan" doc.
 
 ### Validation gate (before writing any M10 code)
 
-- Run the two-week **manual** test alongside M4–M9: post a few restaurants' menus by hand to a
-  Viber/WhatsApp/Telegram channel, measure follower and restaurant uptake.
-- **Go** if ~300 followers and ≥5 restaurants self-posting. **Stop / shelve** if <100 followers.
-  No code before this passes.
+Run a two-week **manual** test alongside M4–M9 — no code until it passes:
+
+- Zone Marijin Dvor–Baščaršija, ~30 restaurants; menus posted by hand to an Instagram page and a
+  Viber community (measure follower and restaurant uptake).
+- **Go** if ≥300 followers and ≥5 restaurants sending menus on their own.
+- **Stop / shelve** if <100 followers after 10 workdays.
 
 ### Dependencies to approve (not in BRIEF.md section 3 — ask first)
 
@@ -316,6 +318,14 @@ Done when:
 
 - [ ] Favouriting a partner and a new menu triggers one notification (test).
 - [ ] A featured partner sorts above non-featured within the same zone (test).
+
+## Parked: table booking (not now)
+
+A guest books a table at a partner restaurant inside the app. **Do not build now** — most
+restaurants take walk-ins and phone calls, so few need it (eSpoon / TableStar cover the region).
+**Trigger to build:** at least 5 partner restaurants ask for it. If built, keep it minimal —
+date, time, party size, name, phone; the restaurant confirms by Viber or in admin. No table maps,
+no deposits.
 
 ## Open decisions (not for Claude Code)
 
