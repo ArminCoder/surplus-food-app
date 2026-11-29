@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import clear_auth_cookies, require_admin, set_auth_cookies
@@ -10,7 +10,14 @@ from app.core.clock import RealClock
 from app.core.security import AUD_ADMIN
 from app.db import get_session
 from app.models import Admin
-from app.schemas.admin import AdminLoginRequest, AdminRead, BlockRequest, UserAdminRead
+from app.schemas.admin import (
+    AdminDashboardRead,
+    AdminLoginRequest,
+    AdminRead,
+    BlockRequest,
+    StatementRow,
+    UserAdminRead,
+)
 from app.schemas.partner import (
     PartnerCreate,
     PartnerRead,
@@ -22,7 +29,7 @@ from app.schemas.partner import (
     StoreRead,
     StoreUpdate,
 )
-from app.services import auth, blocks, partners
+from app.services import auth, blocks, partners, statements
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -190,3 +197,36 @@ async def unblock_user(
 ):
     user = await blocks.get_user(session, user_id)
     return await blocks.admin_unblock(session, user)
+
+
+# --- Numbers and statements (M7) ---
+
+
+@router.get("/dashboard", response_model=AdminDashboardRead)
+async def dashboard(
+    _: Admin = Depends(require_admin), session: AsyncSession = Depends(get_session)
+):
+    return await statements.admin_dashboard(session, RealClock())
+
+
+@router.get("/statements", response_model=list[StatementRow])
+async def monthly_statements(
+    month: str = Query(..., pattern=r"^\d{4}-\d{2}$"),
+    _: Admin = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    return await statements.admin_statements(session, month)
+
+
+@router.get("/statements.csv")
+async def statements_csv(
+    month: str = Query(..., pattern=r"^\d{4}-\d{2}$"),
+    _: Admin = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    rows = await statements.admin_statements(session, month)
+    return Response(
+        content=statements.statements_csv(rows),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="statements-{month}.csv"'},
+    )

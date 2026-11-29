@@ -30,3 +30,22 @@ class UserAdminRead(BaseModel):
 
 class BlockRequest(BaseModel):
     reason: str | None = None
+
+
+# --- Numbers and statements (M7) ---
+
+
+class AdminDashboardRead(BaseModel):
+    active_offers: int
+    bags_offered: int
+    bags_reserved: int
+    bags_picked_up: int
+    bags_no_show: int
+    no_show_rate: float
+
+
+class StatementRow(BaseModel):
+    partner_id: uuid.UUID
+    partner_name: str
+    bags_picked_up: int
+    fee_total: int  # feninga
