@@ -52,6 +52,8 @@ export interface ReservationRow {
   quantity: number
   pickup_code: string
   status: string
+  picked_up_at: string | null
+  fee_snapshot: number | null
   created_at: string
 }
 
@@ -87,4 +89,16 @@ export const partnerApi = {
       body: JSON.stringify({ quantity }),
     }),
   cancelOffer: (offerId: string) => post<Offer>(`/api/v1/partner/offers/${offerId}/cancel`, {}),
+
+  pickup: (reservationId: string) =>
+    post<ReservationRow>(`/api/v1/partner/reservations/${reservationId}/pickup`, {}),
+  pickupByCode: (storeId: string, code: string) =>
+    post<ReservationRow>('/api/v1/partner/reservations/pickup-by-code', {
+      store_id: storeId,
+      code,
+    }),
+  noShow: (reservationId: string) =>
+    post<ReservationRow>(`/api/v1/partner/reservations/${reservationId}/no-show`, {}),
+  undo: (reservationId: string) =>
+    post<ReservationRow>(`/api/v1/partner/reservations/${reservationId}/undo`, {}),
 }

@@ -5,8 +5,9 @@ import bs from '../../i18n/bs.json'
 import PartnersPanel from './PartnersPanel'
 import StaffPanel from './StaffPanel'
 import StoresPanel from './StoresPanel'
+import UsersPanel from './UsersPanel'
 
-type Tab = 'partners' | 'stores' | 'staff'
+type Tab = 'partners' | 'stores' | 'staff' | 'users'
 
 export default function AdminDashboard({ email }: { email: string }) {
   const queryClient = useQueryClient()
@@ -21,6 +22,7 @@ export default function AdminDashboard({ email }: { email: string }) {
     { key: 'partners', label: bs.admin.nav.partners },
     { key: 'stores', label: bs.admin.nav.stores },
     { key: 'staff', label: bs.admin.nav.staff },
+    { key: 'users', label: bs.admin.nav.users },
   ]
 
   return (
@@ -60,6 +62,7 @@ export default function AdminDashboard({ email }: { email: string }) {
         {tab === 'partners' && <PartnersPanel />}
         {tab === 'stores' && <StoresPanel />}
         {tab === 'staff' && <StaffPanel />}
+        {tab === 'users' && <UsersPanel />}
       </main>
     </div>
   )

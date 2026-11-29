@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { partnerApi } from '../../api/partner'
 import { ApiRequestError } from '../../api/client'
+import { partnerApi, type ReservationRow } from '../../api/partner'
 import bs from '../../i18n/bs.json'
 import { formatKm, timeOf } from '../../lib/format'
 
 export default function TodayScreen({ storeId }: { storeId: string }) {
   const queryClient = useQueryClient()
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const [code, setCode] = useState('')
 
   const today = useQuery({
     queryKey: ['partner-today', storeId],
@@ -27,6 +28,17 @@ export default function TodayScreen({ storeId }: { storeId: string }) {
       invalidate()
     },
   })
+  const pickupByCode = useMutation({
+    mutationFn: () => partnerApi.pickupByCode(storeId, code),
+    onSuccess: () => {
+      setCode('')
+      invalidate()
+    },
+  })
+  const pickup = useMutation({ mutationFn: partnerApi.pickup, onSuccess: invalidate })
+  const noShow = useMutation({ mutationFn: partnerApi.noShow, onSuccess: invalidate })
+  const undo = useMutation({ mutationFn: partnerApi.undo, onSuccess: invalidate })
+  const rowBusy = pickup.isPending || noShow.isPending || undo.isPending
 
   if (today.isPending) {
     return <p className="text-sm text-neutral-500">{bs.common.loading}</p>
@@ -49,12 +61,38 @@ export default function TodayScreen({ storeId }: { storeId: string }) {
 
   return (
     <div className="space-y-4">
-      <input
-        type="text"
-        disabled
-        placeholder={bs.partner.today.codePlaceholder}
-        className="w-full rounded-xl border border-dashed border-neutral-300 bg-white px-4 py-3 text-center text-neutral-400"
-      />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (code.trim()) pickupByCode.mutate()
+        }}
+        className="space-y-1"
+      >
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            maxLength={5}
+            placeholder={bs.partner.today.codePlaceholder}
+            className="flex-1 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-center uppercase tracking-widest"
+          />
+          <button
+            type="submit"
+            disabled={pickupByCode.isPending || !code.trim()}
+            className="rounded-xl bg-emerald-700 px-4 text-sm font-medium text-white disabled:opacity-40"
+          >
+            {bs.partner.today.codeConfirm}
+          </button>
+        </div>
+        {pickupByCode.isError && (
+          <p className="text-sm text-red-600">
+            {pickupByCode.error instanceof ApiRequestError
+              ? pickupByCode.error.message
+              : bs.common.error}
+          </p>
+        )}
+      </form>
 
       <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-neutral-200">
         <p className="text-sm text-neutral-500">{offer.bag_description}</p>
@@ -144,18 +182,87 @@ export default function TodayScreen({ storeId }: { storeId: string }) {
         ) : (
           <ul className="divide-y divide-neutral-100">
             {reservations.map((r) => (
-              <li key={r.id} className="flex items-center justify-between py-2 text-sm">
-                <span>
-                  <span className="font-mono tracking-widest">{r.pickup_code}</span>
-                  {r.name && <span className="ml-2 text-neutral-500">{r.name}</span>}
-                </span>
-                <span className="text-neutral-500">×{r.quantity}</span>
-              </li>
+              <ReservationItem
+                key={r.id}
+                r={r}
+                busy={rowBusy}
+                onPickup={() => pickup.mutate(r.id)}
+                onNoShow={() => noShow.mutate(r.id)}
+                onUndo={() => undo.mutate(r.id)}
+              />
             ))}
           </ul>
         )}
       </section>
     </div>
+  )
+}
+
+function ReservationItem({
+  r,
+  busy,
+  onPickup,
+  onNoShow,
+  onUndo,
+}: {
+  r: ReservationRow
+  busy: boolean
+  onPickup: () => void
+  onNoShow: () => void
+  onUndo: () => void
+}) {
+  const statusText =
+    r.status === 'picked_up'
+      ? bs.partner.today.pickup
+      : r.status === 'no_show'
+        ? bs.partner.today.noShow
+        : r.status === 'reserved'
+          ? bs.partner.today.statusReserved
+          : bs.partner.today.statusCancelled
+  const canUndo = r.status === 'picked_up' || r.status === 'no_show'
+
+  return (
+    <li className="flex items-center justify-between gap-2 py-2 text-sm">
+      <span className="min-w-0">
+        <span className="font-mono tracking-widest">{r.pickup_code}</span>
+        {r.name && <span className="ml-2 text-neutral-500">{r.name}</span>}
+        <span className="block text-xs text-neutral-400">
+          {statusText} · ×{r.quantity}
+        </span>
+      </span>
+      <span className="flex shrink-0 gap-1">
+        {r.status === 'reserved' && (
+          <>
+            <button
+              type="button"
+              onClick={onPickup}
+              disabled={busy}
+              className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white disabled:opacity-40"
+            >
+              {bs.partner.today.pickup}
+            </button>
+            <button
+              type="button"
+              onClick={onNoShow}
+              disabled={busy}
+              className="rounded-lg border border-neutral-300 px-3 py-2 text-xs disabled:opacity-40"
+            >
+              {bs.partner.today.noShow}
+            </button>
+          </>
+        )}
+        {canUndo && (
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={busy}
+            className="rounded-lg border border-neutral-300 px-3 py-2 text-xs disabled:opacity-40"
+          >
+            {bs.partner.today.undo}
+          </button>
+        )}
+      </span>
+    </li>
   )
 }
 

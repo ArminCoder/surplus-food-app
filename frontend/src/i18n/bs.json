@@ -101,14 +101,20 @@
       "pickedUp": "Preuzeto",
       "quantity": "Količina paketa",
       "pickupWindow": "Preuzimanje",
-      "codePlaceholder": "Unesi kod (uskoro)",
+      "codePlaceholder": "Unesi kod kupca",
+      "codeConfirm": "Potvrdi",
       "cancelToday": "Otkaži za danas",
       "cancelConfirm": "Potvrdi otkazivanje",
       "cancelBack": "Nazad",
       "cancelled": "Ponuda je otkazana za danas.",
       "reservations": "Rezervacije",
       "noReservations": "Još nema rezervacija.",
-      "belowReserved": "Količina ne može biti manja od broja rezervacija."
+      "belowReserved": "Količina ne može biti manja od broja rezervacija.",
+      "pickup": "Preuzeto",
+      "noShow": "Nije došao",
+      "undo": "Poništi",
+      "statusReserved": "Rezervisano",
+      "statusCancelled": "Otkazano"
     },
     "weekly": {
       "title": "Sedmični plan",
@@ -147,8 +153,21 @@
       "partners": "Partneri",
       "stores": "Objekti",
       "staff": "Nalozi osoblja",
+      "users": "Korisnici",
       "logout": "Odjava",
       "loggedInAs": "Prijavljeni kao"
+    },
+    "users": {
+      "title": "Korisnici",
+      "phone": "Telefon",
+      "name": "Ime",
+      "status": "Status",
+      "blockedUntil": "Blokiran do",
+      "source": "Izvor",
+      "active": "Aktivan",
+      "blocked": "Blokiran",
+      "block": "Blokiraj",
+      "unblock": "Odblokiraj"
     },
     "partners": {
       "title": "Partneri",

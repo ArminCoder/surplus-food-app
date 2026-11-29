@@ -40,6 +40,16 @@ export interface Staff {
   active: boolean
 }
 
+export interface UserAdmin {
+  id: string
+  phone: string | null
+  name: string | null
+  blocked_until: string | null
+  block_reason: string | null
+  block_source: string | null
+  created_at: string
+}
+
 export interface PartnerCreate {
   name: string
   legal_name?: string | null
@@ -84,4 +94,9 @@ export const adminApi = {
 
   listStaff: () => apiFetch<Staff[]>('/api/v1/admin/staff'),
   createStaff: (body: StaffCreate) => post<Staff>('/api/v1/admin/staff', body),
+
+  listUsers: () => apiFetch<UserAdmin[]>('/api/v1/admin/users'),
+  blockUser: (id: string, reason?: string) =>
+    post<UserAdmin>(`/api/v1/admin/users/${id}/block`, { reason: reason ?? null }),
+  unblockUser: (id: string) => post<UserAdmin>(`/api/v1/admin/users/${id}/unblock`, {}),
 }
