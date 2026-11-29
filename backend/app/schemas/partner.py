@@ -191,11 +191,12 @@ class OfferRead(BaseModel):
 
 
 class ReservationRead(BaseModel):
-    """Light view for the Today list. Extended with the user's name in M5."""
+    """Light view for the Today list: customer name, code and status."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    name: str | None = None
     quantity: int
     pickup_code: str
     status: str

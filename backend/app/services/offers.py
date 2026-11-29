@@ -6,6 +6,7 @@ All business rules live here; routers and the worker only call these functions.
 Time always comes from the Clock, never ``datetime.now()`` (CLAUDE.md).
 """
 
+import math
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, time
@@ -162,22 +163,21 @@ async def get_offer_for_staff(
 
 async def get_today(
     session: AsyncSession, store: Store, clock: Clock
-) -> tuple[Offer | None, list[Reservation]]:
-    """Today's offer for the store (or None) plus its reservations (empty until M5)."""
+) -> tuple[Offer | None, list[tuple[Reservation, str | None]]]:
+    """Today's offer for the store (or None) plus its reservations with customer names."""
     today = _local_date(clock)
     offer = await session.scalar(
         select(Offer).where(Offer.store_id == store.id, Offer.date == today)
     )
     if offer is None:
         return None, []
-    reservations = list(
-        await session.scalars(
-            select(Reservation)
-            .where(Reservation.offer_id == offer.id)
-            .order_by(Reservation.created_at)
-        )
+    rows = await session.execute(
+        select(Reservation, User.name)
+        .join(User, User.id == Reservation.user_id)
+        .where(Reservation.offer_id == offer.id)
+        .order_by(Reservation.created_at)
     )
-    return offer, reservations
+    return offer, [(reservation, name) for reservation, name in rows.all()]
 
 
 async def set_offer_quantity(session: AsyncSession, offer: Offer, quantity: int) -> Offer:
@@ -189,6 +189,75 @@ async def set_offer_quantity(session: AsyncSession, offer: Offer, quantity: int)
     offer.quantity_total = quantity
     await session.commit()
     return offer
+
+
+# --- Customer-facing listing (BRIEF: GET /offers) ---
+
+
+def _haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+async def list_offers(
+    session: AsyncSession,
+    clock: Clock,
+    lat: float | None = None,
+    lng: float | None = None,
+    radius_km: float | None = None,
+    category: str | None = None,
+) -> list[tuple[Offer, Store, float | None]]:
+    """Today's active offers with bags left, nearest first when a location is given.
+
+    One city, so distance is computed in Python (small result set). Returns
+    (offer, store, distance_km or None) tuples.
+    """
+    today = _local_date(clock)
+    stmt = (
+        select(Offer, Store)
+        .join(Store, Store.id == Offer.store_id)
+        .join(Partner, Partner.id == Store.partner_id)
+        .where(
+            Offer.date == today,
+            Offer.status == "active",
+            Offer.quantity_reserved < Offer.quantity_total,
+            Store.active.is_(True),
+            Partner.active.is_(True),
+        )
+    )
+    if category:
+        stmt = stmt.where(Store.category == category)
+
+    rows = [(offer, store) for offer, store in (await session.execute(stmt)).all()]
+
+    located = lat is not None and lng is not None
+    result: list[tuple[Offer, Store, float | None]] = []
+    for offer, store in rows:
+        distance = _haversine_km(lat, lng, store.lat, store.lng) if located else None
+        if located and radius_km is not None and distance > radius_km:
+            continue
+        result.append((offer, store, distance))
+
+    if located:
+        result.sort(key=lambda r: r[2])
+    else:
+        result.sort(key=lambda r: r[1].name)
+    return result
+
+
+async def get_offer_detail(session: AsyncSession, offer_id: uuid.UUID) -> tuple[Offer, Store]:
+    row = (
+        await session.execute(
+            select(Offer, Store).join(Store, Store.id == Offer.store_id).where(Offer.id == offer_id)
+        )
+    ).first()
+    if row is None:
+        raise _OFFER_NOT_FOUND
+    return tuple(row)
 
 
 async def cancel_offer_today(

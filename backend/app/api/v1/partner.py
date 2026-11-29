@@ -17,6 +17,7 @@ from app.models import PartnerStaff
 from app.schemas.partner import (
     OfferQuantityUpdate,
     OfferRead,
+    ReservationRead,
     StaffLoginRequest,
     StaffMeRead,
     StoreRead,
@@ -101,8 +102,19 @@ async def get_today(
 ) -> TodayRead:
     store = await partners.get_store_for_staff(session, store_id, staff)
     offer, reservations = await offers.get_today(session, store, RealClock())
-    return TodayRead.model_validate(
-        {"offer": offer, "reservations": reservations}, from_attributes=True
+    return TodayRead(
+        offer=OfferRead.model_validate(offer) if offer is not None else None,
+        reservations=[
+            ReservationRead(
+                id=r.id,
+                name=name,
+                quantity=r.quantity,
+                pickup_code=r.pickup_code,
+                status=r.status,
+                created_at=r.created_at,
+            )
+            for r, name in reservations
+        ],
     )
 
 
