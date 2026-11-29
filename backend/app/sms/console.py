@@ -1,4 +1,10 @@
-"""Console SMS provider: logs the message instead of sending it (dev and tests)."""
+"""Console SMS provider: the dev/test SMS channel (BRIEF section 7).
+
+It stands in for a real SMS gateway, so it prints the message (including the login
+code) the way an SMS would deliver it — that is the whole point in dev. The phone
+number is still masked, per BRIEF section 10's rule against logging full numbers.
+The application's own structured logs never carry codes; only this stand-in does.
+"""
 
 import logging
 
@@ -9,5 +15,4 @@ logger = logging.getLogger("sms")
 
 class ConsoleSmsProvider:
     def send(self, to: str, message: str) -> None:
-        # Never log the full number; the body may carry a login code so keep it short.
-        logger.info("SMS to %s (%d chars)", mask_phone(to), len(message))
+        logger.info("SMS to %s: %s", mask_phone(to), message)
