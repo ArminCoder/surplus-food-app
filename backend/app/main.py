@@ -6,7 +6,7 @@ auth, offers, reservations, partner and admin are added in later milestones.
 
 from fastapi import FastAPI
 
-from app.api.v1 import admin
+from app.api.v1 import admin, partner
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 
@@ -26,6 +26,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
+    app.include_router(partner.router, prefix=settings.API_V1_PREFIX)
 
     return app
 
