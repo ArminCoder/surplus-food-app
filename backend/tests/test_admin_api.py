@@ -10,7 +10,7 @@ import app.models  # noqa: F401
 from app.core.security import AUD_PARTNER, create_token, hash_password
 from app.db import Base, get_session
 from app.main import app
-from app.models import Admin
+from app.models import Admin, User
 from tests.dbutil import create_database, db_url, drop_database
 
 API_DB = "surplus_api_test"
@@ -128,3 +128,25 @@ async def test_eleventh_failed_login_is_refused(
     resp = await _login(client, password="wrong-password")
     assert resp.status_code == 429
     assert resp.json()["code"] == "too_many_attempts"
+
+
+async def test_admin_can_block_and_unblock_user(
+    client: AsyncClient, api_db: async_sessionmaker
+) -> None:
+    await _make_admin(api_db)
+    await _login(client)
+
+    async with api_db() as session:
+        user = User(phone="+38761000999", name="Test")
+        session.add(user)
+        await session.commit()
+        user_id = user.id
+
+    blocked = await client.post(f"/api/v1/admin/users/{user_id}/block", json={"reason": "Test"})
+    assert blocked.status_code == 200, blocked.text
+    assert blocked.json()["block_source"] == "admin"
+    assert blocked.json()["blocked_until"] is not None
+
+    unblocked = await client.post(f"/api/v1/admin/users/{user_id}/unblock")
+    assert unblocked.status_code == 200
+    assert unblocked.json()["blocked_until"] is None

@@ -10,7 +10,7 @@ from app.core.clock import RealClock
 from app.core.security import AUD_ADMIN
 from app.db import get_session
 from app.models import Admin
-from app.schemas.admin import AdminLoginRequest, AdminRead
+from app.schemas.admin import AdminLoginRequest, AdminRead, BlockRequest, UserAdminRead
 from app.schemas.partner import (
     PartnerCreate,
     PartnerRead,
@@ -22,7 +22,7 @@ from app.schemas.partner import (
     StoreRead,
     StoreUpdate,
 )
-from app.services import auth, partners
+from app.services import auth, blocks, partners
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -159,3 +159,34 @@ async def update_staff(
     session: AsyncSession = Depends(get_session),
 ):
     return await partners.update_staff(session, staff_id, body)
+
+
+# --- Users and blocks (M6, rule 17) ---
+
+
+@router.get("/users", response_model=list[UserAdminRead])
+async def list_users(
+    _: Admin = Depends(require_admin), session: AsyncSession = Depends(get_session)
+):
+    return await blocks.list_users(session)
+
+
+@router.post("/users/{user_id}/block", response_model=UserAdminRead)
+async def block_user(
+    user_id: uuid.UUID,
+    body: BlockRequest,
+    _: Admin = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    user = await blocks.get_user(session, user_id)
+    return await blocks.admin_block(session, user, RealClock(), body.reason)
+
+
+@router.post("/users/{user_id}/unblock", response_model=UserAdminRead)
+async def unblock_user(
+    user_id: uuid.UUID,
+    _: Admin = Depends(require_admin),
+    session: AsyncSession = Depends(get_session),
+):
+    user = await blocks.get_user(session, user_id)
+    return await blocks.admin_unblock(session, user)
