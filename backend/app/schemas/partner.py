@@ -1,7 +1,7 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import StoreCategory
 
@@ -114,3 +114,98 @@ class StaffRead(BaseModel):
     email: str
     name: str
     active: bool
+
+
+# --- Partner panel: auth (M4) ---
+
+
+class StaffLoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class StaffMeRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    partner_id: uuid.UUID
+    email: str
+    name: str
+
+
+# --- Partner panel: weekly plan (M4) ---
+
+
+class WeeklyPlanRow(BaseModel):
+    weekday: int = Field(ge=0, le=6)  # 0 = Monday .. 6 = Sunday
+    quantity: int
+    price: int  # feninga
+    original_value: int  # feninga
+    pickup_start: time  # local time
+    pickup_end: time  # local time
+    bag_description: str
+    active: bool = True
+
+
+class WeeklyPlanRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    weekday: int
+    quantity: int
+    price: int
+    original_value: int
+    pickup_start: time
+    pickup_end: time
+    bag_description: str
+    active: bool
+
+
+class WeeklyPlanPut(BaseModel):
+    rows: list[WeeklyPlanRow]
+
+    @model_validator(mode="after")
+    def _unique_weekdays(self) -> "WeeklyPlanPut":
+        weekdays = [row.weekday for row in self.rows]
+        if len(weekdays) != len(set(weekdays)):
+            raise ValueError("Svaki dan smije imati najviše jedan red.")
+        return self
+
+
+# --- Partner panel: today's offer (M4) ---
+
+
+class OfferRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    store_id: uuid.UUID
+    date: date
+    quantity_total: int
+    quantity_reserved: int
+    price: int
+    original_value: int
+    pickup_start: datetime
+    pickup_end: datetime
+    bag_description: str
+    status: str
+
+
+class ReservationRead(BaseModel):
+    """Light view for the Today list. Extended with the user's name in M5."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    quantity: int
+    pickup_code: str
+    status: str
+    created_at: datetime
+
+
+class TodayRead(BaseModel):
+    offer: OfferRead | None
+    reservations: list[ReservationRead]
+
+
+class OfferQuantityUpdate(BaseModel):
+    quantity: int

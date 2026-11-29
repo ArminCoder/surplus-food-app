@@ -24,6 +24,8 @@ from app.schemas.partner import (
 
 TZ = ZoneInfo(settings.TIMEZONE)
 
+_STORE_NOT_FOUND = AppError("store_not_found", "Objekat nije pronađen.", 404)
+
 
 def _enum_value(value):
     return value.value if hasattr(value, "value") else value
@@ -85,7 +87,21 @@ async def list_stores(session: AsyncSession, partner_id: uuid.UUID | None = None
 async def get_store(session: AsyncSession, store_id: uuid.UUID) -> Store:
     store = await session.get(Store, store_id)
     if store is None:
-        raise AppError("store_not_found", "Objekat nije pronađen.", 404)
+        raise _STORE_NOT_FOUND
+    return store
+
+
+async def get_store_for_staff(
+    session: AsyncSession, store_id: uuid.UUID, staff: PartnerStaff
+) -> Store:
+    """A store only belongs to the staff member's own partner, else 404.
+
+    Returning 404 (not 403) means staff of partner A cannot even tell that a store
+    of partner B exists (BRIEF rule, M3/M4 isolation).
+    """
+    store = await session.get(Store, store_id)
+    if store is None or store.partner_id != staff.partner_id:
+        raise _STORE_NOT_FOUND
     return store
 
 
