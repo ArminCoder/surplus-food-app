@@ -48,6 +48,7 @@ export interface Offer {
 
 export interface ReservationRow {
   id: string
+  name: string | null
   quantity: number
   pickup_code: string
   status: string

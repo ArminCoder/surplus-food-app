@@ -145,7 +145,10 @@ export default function TodayScreen({ storeId }: { storeId: string }) {
           <ul className="divide-y divide-neutral-100">
             {reservations.map((r) => (
               <li key={r.id} className="flex items-center justify-between py-2 text-sm">
-                <span className="font-mono tracking-widest">{r.pickup_code}</span>
+                <span>
+                  <span className="font-mono tracking-widest">{r.pickup_code}</span>
+                  {r.name && <span className="ml-2 text-neutral-500">{r.name}</span>}
+                </span>
                 <span className="text-neutral-500">×{r.quantity}</span>
               </li>
             ))}

@@ -20,6 +20,64 @@
     "ok": "Server je dostupan",
     "error": "Server nije dostupan"
   },
+  "user": {
+    "brand": "Spasi obrok",
+    "nav": { "offers": "Ponude", "map": "Mapa", "mine": "Moje" },
+    "list": {
+      "title": "Ponude u blizini",
+      "sub": "Dobra hrana za trećinu cijene. Rezervišete u aplikaciji, platite u radnji.",
+      "empty": "Trenutno nema ponuda u blizini."
+    },
+    "bagsSuffix": "kesica",
+    "left": "Još",
+    "soldOut": "Rasprodano",
+    "map": { "title": "Mapa ponuda", "hint": "Dodirnite cijenu da vidite ponudu." },
+    "detail": {
+      "back": "Nazad na ponude",
+      "whatInBag": "Šta je u kesici",
+      "price": "Cijena",
+      "pickup": "Preuzimanje",
+      "address": "Adresa",
+      "openInMaps": "Otvori u mapama",
+      "remaining": "Preostalo",
+      "howMany": "Koliko kesica?",
+      "payNote": "Plaćate u radnji, gotovinom ili karticom.",
+      "reserve": "Rezerviši za",
+      "soldOutToday": "Danas je sve rasprodano. Ponuda se obnavlja svaki dan."
+    },
+    "login": {
+      "title": "Prijava",
+      "phoneLabel": "Broj telefona",
+      "sendCode": "Pošalji kod",
+      "codeTitle": "Unesite kod iz SMS-a",
+      "codeLabel": "Kod (6 cifara)",
+      "verify": "Potvrdi",
+      "cancel": "Odustani",
+      "error": "Pogrešan kod ili broj telefona."
+    },
+    "reservation": {
+      "confirmed": "Rezervacija je potvrđena",
+      "yourCode": "Vaš kod za preuzimanje",
+      "showStaff": "Pokažite ovaj kod osoblju u radnji.",
+      "store": "Radnja",
+      "payInStore": "Plaćate u radnji",
+      "cancel": "Otkaži rezervaciju",
+      "cancelUntil": "Otkazivanje je moguće do početka preuzimanja minus 1 sat.",
+      "cancelledTitle": "Rezervacija je otkazana",
+      "bagsBack": "Kesice su vraćene u ponudu za druge kupce.",
+      "backToOffers": "Nazad na ponude",
+      "notFound": "Rezervacija nije pronađena."
+    },
+    "mine": {
+      "title": "Moje rezervacije",
+      "empty": "Još nemate rezervacija. Pogledajte ponude u blizini.",
+      "reserved": "Rezervisano",
+      "picked": "Preuzeto",
+      "cancelled": "Otkazano",
+      "noShow": "Propušteno"
+    },
+    "logout": "Odjava"
+  },
   "partner": {
     "title": "Partner panel",
     "login": {
