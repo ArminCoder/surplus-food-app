@@ -7,9 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.errors import AppError
-from app.core.security import AUD_ADMIN, AUD_PARTNER, TokenError, create_token, decode_token
+from app.core.security import (
+    AUD_ADMIN,
+    AUD_PARTNER,
+    AUD_USER,
+    TokenError,
+    create_token,
+    decode_token,
+)
 from app.db import get_session
-from app.models import Admin, PartnerStaff
+from app.models import Admin, PartnerStaff, User
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
@@ -66,3 +73,18 @@ async def require_staff(
     if staff is None or not staff.active:
         raise _unauthenticated()
     return staff
+
+
+async def require_user(request: Request, session: AsyncSession = Depends(get_session)) -> User:
+    token = request.cookies.get(ACCESS_COOKIE)
+    if not token:
+        raise _unauthenticated()
+    try:
+        payload = decode_token(token, AUD_USER)
+        user_id = uuid.UUID(payload["sub"])
+    except (TokenError, KeyError, ValueError) as exc:
+        raise _unauthenticated() from exc
+    user = await session.get(User, user_id)
+    if user is None or user.deleted_at is not None:
+        raise _unauthenticated()
+    return user
