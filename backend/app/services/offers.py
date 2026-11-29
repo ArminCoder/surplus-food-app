@@ -9,7 +9,7 @@ Time always comes from the Clock, never ``datetime.now()`` (CLAUDE.md).
 import math
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime, time
+from datetime import UTC, datetime, time, timedelta
 from datetime import date as date_cls
 from zoneinfo import ZoneInfo
 
@@ -21,6 +21,7 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.models import Offer, Partner, PartnerStaff, Reservation, Store, User, WeeklyPlan
 from app.schemas.partner import WeeklyPlanRow
+from app.services import blocks
 from app.sms.base import SmsProvider
 
 TZ = ZoneInfo(settings.TIMEZONE)
@@ -258,6 +259,45 @@ async def get_offer_detail(session: AsyncSession, offer_id: uuid.UUID) -> tuple[
     if row is None:
         raise _OFFER_NOT_FOUND
     return tuple(row)
+
+
+async def run_no_show_job(session: AsyncSession, clock: Clock) -> dict[str, int]:
+    """Mark stale reservations as no-shows and close ended offers (BRIEF rule 15).
+
+    A reservation still ``reserved`` NO_SHOW_GRACE_MINUTES after pickup_end becomes a
+    no-show (which may auto-block the user, rule 16). An ``active`` offer past pickup_end
+    becomes ``ended``. Idempotent: a second run finds nothing to change.
+    """
+    now = clock.now()
+    cutoff = now - timedelta(minutes=settings.NO_SHOW_GRACE_MINUTES)
+
+    stale = list(
+        await session.scalars(
+            select(Reservation)
+            .join(Offer, Offer.id == Reservation.offer_id)
+            .where(Reservation.status == "reserved", Offer.pickup_end <= cutoff)
+        )
+    )
+    affected: set[uuid.UUID] = set()
+    for reservation in stale:
+        reservation.status = "no_show"
+        affected.add(reservation.user_id)
+
+    for user_id in affected:
+        user = await session.get(User, user_id)
+        if user is not None:
+            await blocks.apply_auto_block_if_needed(session, user, clock)
+
+    ended_offers = list(
+        await session.scalars(
+            select(Offer).where(Offer.status == "active", Offer.pickup_end <= now)
+        )
+    )
+    for offer in ended_offers:
+        offer.status = "ended"
+
+    await session.commit()
+    return {"no_shows": len(stale), "ended": len(ended_offers)}
 
 
 async def cancel_offer_today(
