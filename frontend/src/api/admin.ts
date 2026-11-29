@@ -50,6 +50,22 @@ export interface UserAdmin {
   created_at: string
 }
 
+export interface DashboardData {
+  active_offers: number
+  bags_offered: number
+  bags_reserved: number
+  bags_picked_up: number
+  bags_no_show: number
+  no_show_rate: number
+}
+
+export interface StatementRow {
+  partner_id: string
+  partner_name: string
+  bags_picked_up: number
+  fee_total: number
+}
+
 export interface PartnerCreate {
   name: string
   legal_name?: string | null
@@ -99,4 +115,9 @@ export const adminApi = {
   blockUser: (id: string, reason?: string) =>
     post<UserAdmin>(`/api/v1/admin/users/${id}/block`, { reason: reason ?? null }),
   unblockUser: (id: string) => post<UserAdmin>(`/api/v1/admin/users/${id}/unblock`, {}),
+
+  dashboard: () => apiFetch<DashboardData>('/api/v1/admin/dashboard'),
+  statements: (month: string) =>
+    apiFetch<StatementRow[]>(`/api/v1/admin/statements?month=${month}`),
+  statementsCsvUrl: (month: string) => `/api/v1/admin/statements.csv?month=${month}`,
 }

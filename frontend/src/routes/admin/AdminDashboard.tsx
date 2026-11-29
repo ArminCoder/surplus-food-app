@@ -2,16 +2,18 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { adminApi } from '../../api/admin'
 import bs from '../../i18n/bs.json'
+import DashboardPanel from './DashboardPanel'
 import PartnersPanel from './PartnersPanel'
 import StaffPanel from './StaffPanel'
+import StatementsPanel from './StatementsPanel'
 import StoresPanel from './StoresPanel'
 import UsersPanel from './UsersPanel'
 
-type Tab = 'partners' | 'stores' | 'staff' | 'users'
+type Tab = 'dashboard' | 'partners' | 'stores' | 'staff' | 'users' | 'statements'
 
 export default function AdminDashboard({ email }: { email: string }) {
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<Tab>('partners')
+  const [tab, setTab] = useState<Tab>('dashboard')
 
   const logout = useMutation({
     mutationFn: adminApi.logout,
@@ -19,10 +21,12 @@ export default function AdminDashboard({ email }: { email: string }) {
   })
 
   const tabs: { key: Tab; label: string }[] = [
+    { key: 'dashboard', label: bs.admin.nav.dashboard },
     { key: 'partners', label: bs.admin.nav.partners },
     { key: 'stores', label: bs.admin.nav.stores },
     { key: 'staff', label: bs.admin.nav.staff },
     { key: 'users', label: bs.admin.nav.users },
+    { key: 'statements', label: bs.admin.nav.statements },
   ]
 
   return (
@@ -59,10 +63,12 @@ export default function AdminDashboard({ email }: { email: string }) {
         </div>
       </header>
       <main className="mx-auto max-w-5xl p-6">
+        {tab === 'dashboard' && <DashboardPanel />}
         {tab === 'partners' && <PartnersPanel />}
         {tab === 'stores' && <StoresPanel />}
         {tab === 'staff' && <StaffPanel />}
         {tab === 'users' && <UsersPanel />}
+        {tab === 'statements' && <StatementsPanel />}
       </main>
     </div>
   )

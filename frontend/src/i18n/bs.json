@@ -90,8 +90,20 @@
     "nav": {
       "today": "Danas",
       "weeklyPlan": "Sedmični plan",
+      "numbers": "Brojevi",
       "store": "Objekat",
       "logout": "Odjava"
+    },
+    "numbers": {
+      "title": "Brojevi",
+      "thisMonth": "Ovaj mjesec",
+      "lastMonth": "Prošli mjesec",
+      "offered": "Ponuđeno",
+      "sold": "Rezervisano",
+      "pickedUp": "Preuzeto",
+      "noShows": "Nedolasci",
+      "earned": "Zarada radnje",
+      "fee": "Naknada"
     },
     "today": {
       "title": "Danas",
@@ -154,8 +166,27 @@
       "stores": "Objekti",
       "staff": "Nalozi osoblja",
       "users": "Korisnici",
+      "dashboard": "Danas",
+      "statements": "Izvještaji",
       "logout": "Odjava",
       "loggedInAs": "Prijavljeni kao"
+    },
+    "dashboard": {
+      "title": "Danas",
+      "activeOffers": "Aktivne ponude",
+      "offered": "Ponuđeno",
+      "reserved": "Rezervisano",
+      "pickedUp": "Preuzeto",
+      "noShows": "Nedolasci",
+      "noShowRate": "Stopa nedolazaka"
+    },
+    "statements": {
+      "title": "Mjesečni izvještaji",
+      "month": "Mjesec",
+      "partner": "Partner",
+      "pickedUp": "Preuzeto (kesica)",
+      "fee": "Naknada",
+      "downloadCsv": "Preuzmi CSV"
     },
     "users": {
       "title": "Korisnici",

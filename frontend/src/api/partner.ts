@@ -62,6 +62,15 @@ export interface Today {
   reservations: ReservationRow[]
 }
 
+export interface PartnerStats {
+  bags_offered: number
+  bags_sold: number
+  bags_picked_up: number
+  bags_no_show: number
+  money_earned: number
+  fee: number
+}
+
 function post<T>(path: string, body: unknown): Promise<T> {
   return apiFetch<T>(path, { method: 'POST', body: JSON.stringify(body) })
 }
@@ -101,4 +110,6 @@ export const partnerApi = {
     post<ReservationRow>(`/api/v1/partner/reservations/${reservationId}/no-show`, {}),
   undo: (reservationId: string) =>
     post<ReservationRow>(`/api/v1/partner/reservations/${reservationId}/undo`, {}),
+
+  stats: (month: string) => apiFetch<PartnerStats>(`/api/v1/partner/stats?month=${month}`),
 }

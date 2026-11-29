@@ -2,10 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { partnerApi, type StaffMe } from '../../api/partner'
 import bs from '../../i18n/bs.json'
+import NumbersScreen from './NumbersScreen'
 import TodayScreen from './TodayScreen'
 import WeeklyPlanScreen from './WeeklyPlanScreen'
 
-type Tab = 'today' | 'weekly'
+type Tab = 'today' | 'weekly' | 'numbers'
 
 export default function PartnerApp({ staff }: { staff: StaffMe }) {
   const queryClient = useQueryClient()
@@ -26,6 +27,7 @@ export default function PartnerApp({ staff }: { staff: StaffMe }) {
   const tabs: { key: Tab; label: string }[] = [
     { key: 'today', label: bs.partner.nav.today },
     { key: 'weekly', label: bs.partner.nav.weeklyPlan },
+    { key: 'numbers', label: bs.partner.nav.numbers },
   ]
 
   return (
@@ -59,7 +61,7 @@ export default function PartnerApp({ staff }: { staff: StaffMe }) {
           </label>
         )}
 
-        <nav className="grid grid-cols-2 gap-1">
+        <nav className="grid grid-cols-3 gap-1">
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -82,8 +84,10 @@ export default function PartnerApp({ staff }: { staff: StaffMe }) {
           <p className="text-sm text-neutral-500">{bs.common.empty}</p>
         ) : tab === 'today' ? (
           <TodayScreen storeId={storeId} />
-        ) : (
+        ) : tab === 'weekly' ? (
           <WeeklyPlanScreen storeId={storeId} />
+        ) : (
+          <NumbersScreen />
         )}
       </main>
     </div>
