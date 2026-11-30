@@ -1,0 +1,78 @@
+# Production stack. Run on the server, behind the host's existing nginx + certbot.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Reads secrets and settings from a .env file in this directory (copy it from
+# deploy/.env.prod.example and fill it in). See deploy/README.md for the full
+# runbook. The "web" service is published only on 127.0.0.1:8080; the host nginx
+# terminates TLS and proxies the public domain to it.
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pg_data_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # No published port: only the backend and worker reach it, over the
+    # internal network.
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    command: gunicorn app.main:app -k uvicorn.workers.UvicornWorker -b 0.0.0.0:8000
+    env_file: .env
+    environment:
+      ENV: prod
+      # HTTPS is terminated by the host nginx, so send Secure cookies.
+      COOKIE_SECURE: "true"
+      # Trust the X-Forwarded-For set by our nginx so request.client.host is the
+      # real visitor IP (BRIEF rule 18 rate limits per IP). Only our nginx can
+      # reach this service on the internal network.
+      FORWARDED_ALLOW_IPS: "*"
+      # gunicorn reads WEB_CONCURRENCY for its worker count (default 2 in .env).
+    healthcheck:
+      test:
+        - "CMD-SHELL"
+        - "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health').status==200 else 1)\""
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      db:
+        condition: service_healthy
+    # No published port: the web service proxies /api to it internally.
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    command: python -m app.jobs.worker
+    env_file: .env
+    environment:
+      ENV: prod
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        # Baked into the SPA at build time. Placeholder until a brand is chosen.
+        VITE_APP_NAME: ${APP_NAME:-Surplus Food}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pg_data_prod:
