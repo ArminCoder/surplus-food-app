@@ -1,11 +1,11 @@
 # Deploy (production)
 
-How to run the surplus food app on a Linux server with Docker, behind the
-server's existing nginx + Let's Encrypt, with a nightly database backup.
+How to run Mezabox on a Linux server with Docker, behind the server's existing
+nginx + Let's Encrypt, with a nightly database backup. The domain is
+`mezabox.app`.
 
 This is a runbook: **you** run these commands on the server. Nothing here is run
-for you. Replace `app.example.com`, the repo path, and the secrets with real
-values.
+for you. Adjust the repo path and fill in the secrets.
 
 ## What runs
 
@@ -77,26 +77,24 @@ Point the domain's DNS A/AAAA record at the server first. Then add the site to
 the existing nginx:
 
 ```bash
-sudo cp deploy/nginx/surplus-food.conf /etc/nginx/sites-available/surplus-food.conf
-sudo ln -s /etc/nginx/sites-available/surplus-food.conf /etc/nginx/sites-enabled/
-# edit the file and replace app.example.com with the real domain
-sudo nano /etc/nginx/sites-available/surplus-food.conf
+sudo cp deploy/nginx/mezabox.conf /etc/nginx/sites-available/mezabox.conf
+sudo ln -s /etc/nginx/sites-available/mezabox.conf /etc/nginx/sites-enabled/
 ```
 
 The config references TLS certificate paths that do not exist yet, so let certbot
 create the cert and wire them in. Using the nginx plugin:
 
 ```bash
-sudo certbot --nginx -d app.example.com
+sudo certbot --nginx -d mezabox.app
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
 If you prefer the webroot method (challenge files under `/var/www/certbot`),
 ensure that directory exists and is served by the HTTP server block (it is, in
 the provided config) and run `sudo certbot certonly --webroot -w /var/www/certbot
--d app.example.com` instead, then reload nginx.
+-d mezabox.app` instead, then reload nginx.
 
-Visit `https://app.example.com` — the app should load and `/api/v1/health`
+Visit `https://mezabox.app` — the app should load and `/api/v1/health`
 should return `{"status":"ok"}`.
 
 ## 5. Nightly backups (14-day retention)
