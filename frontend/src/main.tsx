@@ -5,7 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.tsx'
 import './index.css'
 
-document.title = import.meta.env.VITE_APP_NAME ?? 'Surplus Food'
+document.title = import.meta.env.VITE_APP_NAME ?? 'Mezabox'
 
 const queryClient = new QueryClient()
 

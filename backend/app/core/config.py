@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # --- App ---
-    APP_NAME: str = "Surplus Food"
+    APP_NAME: str = "Mezabox"
     ENV: str = "dev"
     API_V1_PREFIX: str = "/api/v1"
 

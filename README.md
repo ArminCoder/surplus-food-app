@@ -1,4 +1,4 @@
-# Surplus Food App (working name)
+# Mezabox
 
 A web app for Sarajevo where bakeries, restaurants and shops sell unsold food at the end of the day as low-price "bags". Customers reserve a bag in the app, pick it up in a set time window, show a code and pay the shop directly.
 

@@ -23,7 +23,7 @@ services:
     build: ./backend
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment:
-      APP_NAME: Surplus Food
+      APP_NAME: Mezabox
       DATABASE_URL: postgresql+asyncpg://app:app@db:5432/app
       # macOS bind mounts don't emit inotify events; poll so --reload works.
       WATCHFILES_FORCE_POLLING: "true"
@@ -39,7 +39,7 @@ services:
     build: ./backend
     command: python -m app.jobs.worker
     environment:
-      APP_NAME: Surplus Food
+      APP_NAME: Mezabox
       DATABASE_URL: postgresql+asyncpg://app:app@db:5432/app
     volumes:
       - ./backend:/app

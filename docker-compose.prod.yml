@@ -67,7 +67,7 @@ services:
       context: ./frontend
       args:
         # Baked into the SPA at build time. Placeholder until a brand is chosen.
-        VITE_APP_NAME: ${APP_NAME:-Surplus Food}
+        VITE_APP_NAME: ${APP_NAME:-Mezabox}
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"

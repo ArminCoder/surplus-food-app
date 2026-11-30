@@ -57,7 +57,7 @@
     "default": "Došlo je do greške. Pokušajte ponovo."
   },
   "user": {
-    "brand": "Spasi obrok",
+    "brand": "Mezabox",
     "nav": { "offers": "Ponude", "map": "Mapa", "mine": "Moje", "profile": "Profil" },
     "list": {
       "title": "Ponude u blizini",

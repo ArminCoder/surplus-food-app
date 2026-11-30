@@ -9,7 +9,7 @@ WORKDIR /app
 
 # VITE_APP_NAME is baked in at build time (Vite only inlines VITE_* vars during
 # the build). Placeholder name until a brand is chosen.
-ARG VITE_APP_NAME="Surplus Food"
+ARG VITE_APP_NAME="Mezabox"
 ENV VITE_APP_NAME=${VITE_APP_NAME}
 
 COPY package.json package-lock.json ./
