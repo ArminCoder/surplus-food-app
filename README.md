@@ -35,6 +35,7 @@ A web app for Sarajevo where bakeries, restaurants and shops sell unsold food at
 - Backend: Python 3.12, FastAPI, SQLAlchemy 2, PostgreSQL 16, Alembic, APScheduler worker
 - Frontend: React, TypeScript, Vite, TanStack Query, Tailwind CSS, Leaflet with OpenStreetMap
 - Delivery: installable web app (PWA), Docker Compose for local development
+- Production: `docker-compose.prod.yml` behind the server's nginx + Let's Encrypt, nightly `pg_dump` backups — see [deploy/README.md](deploy/README.md)
 
 ## Build plan
 
