@@ -14,7 +14,7 @@ import app.models  # noqa: F401
 from app.core.clock import RealClock
 from app.db import Base, get_session
 from app.main import app
-from app.models import Offer, Partner, Store, User
+from app.models import Offer, Partner, Reservation, Store, User
 from app.services import offers as offers_service
 from tests.dbutil import create_database, db_url, drop_database
 
@@ -175,3 +175,43 @@ async def test_reserve_list_and_cancel(
     # Bags are back.
     offers_after = (await client.get("/api/v1/offers")).json()
     assert offers_after[0]["bags_left"] == 3
+
+
+async def test_rate_after_pickup(
+    client: AsyncClient, api_db: async_sessionmaker, monkeypatch
+) -> None:
+    offer_id, _ = await _seed_offer(api_db)
+    await _login_otp(client, monkeypatch, "+38761234567")
+
+    resp = await client.post(f"/api/v1/offers/{offer_id}/reservations", json={"quantity": 1})
+    reservation_id = resp.json()["id"]
+
+    # Pickup is the partner flow (tested elsewhere); set it directly here.
+    async with api_db() as session:
+        reservation = await session.get(Reservation, uuid.UUID(reservation_id))
+        reservation.status = "picked_up"
+        reservation.picked_up_at = datetime.now(UTC)
+        await session.commit()
+
+    rated = await client.post(
+        f"/api/v1/reservations/{reservation_id}/rating",
+        json={"stars": 5, "comment": "Super"},
+    )
+    assert rated.status_code == 200, rated.text
+    assert rated.json()["rating"]["stars"] == 5
+    assert rated.json()["can_rate"] is False
+
+    mine = (await client.get("/api/v1/reservations")).json()
+    assert mine[0]["rating"]["stars"] == 5
+
+
+async def test_delete_account_ends_session(
+    client: AsyncClient, api_db: async_sessionmaker, monkeypatch
+) -> None:
+    await _seed_offer(api_db)
+    await _login_otp(client, monkeypatch, "+38761234567")
+
+    resp = await client.delete("/api/v1/me")
+    assert resp.status_code == 204, resp.text
+    # Session is cleared and the account can no longer authenticate (rule 21).
+    assert (await client.get("/api/v1/me")).status_code == 401

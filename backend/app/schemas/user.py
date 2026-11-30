@@ -71,6 +71,18 @@ class ReserveRequest(BaseModel):
     quantity: int = 1
 
 
+class RatingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    stars: int
+    comment: str | None
+
+
+class RatingCreate(BaseModel):
+    stars: int
+    comment: str | None = None
+
+
 class ReservationRead(BaseModel):
     id: uuid.UUID
     status: str
@@ -80,5 +92,7 @@ class ReservationRead(BaseModel):
     created_at: datetime
     cancelled_at: datetime | None
     can_cancel: bool
+    can_rate: bool = False
+    rating: RatingRead | None = None
     offer: OfferSummary
     store: StoreSummary

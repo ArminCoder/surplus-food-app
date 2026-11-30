@@ -19,19 +19,21 @@ from app.core.clock import RealClock
 from app.core.errors import AppError
 from app.core.security import AUD_USER, TokenError, decode_token
 from app.db import get_session
-from app.models import Offer, Reservation, Store, User
+from app.models import Offer, Rating, Reservation, Store, User
 from app.schemas.user import (
     OfferListItem,
     OfferSummary,
     OtpRequest,
     OtpVerify,
+    RatingCreate,
+    RatingRead,
     ReservationRead,
     ReserveRequest,
     StoreSummary,
     UserMeRead,
     UserMeUpdate,
 )
-from app.services import offers, otp, reservations
+from app.services import accounts, offers, otp, ratings, reservations
 from app.sms import get_sms_provider
 
 router = APIRouter(tags=["user"])
@@ -46,7 +48,10 @@ def _offer_item(offer: Offer, store: Store, distance_km: float | None) -> OfferL
     )
 
 
-def _reservation_read(reservation: Reservation, offer: Offer, store: Store) -> ReservationRead:
+def _reservation_read(
+    reservation: Reservation, offer: Offer, store: Store, rating: Rating | None = None
+) -> ReservationRead:
+    clock = RealClock()
     return ReservationRead(
         id=reservation.id,
         status=reservation.status,
@@ -55,7 +60,9 @@ def _reservation_read(reservation: Reservation, offer: Offer, store: Store) -> R
         price_snapshot=reservation.price_snapshot,
         created_at=reservation.created_at,
         cancelled_at=reservation.cancelled_at,
-        can_cancel=reservations.can_cancel(reservation, offer, RealClock()),
+        can_cancel=reservations.can_cancel(reservation, offer, clock),
+        can_rate=ratings.can_rate(reservation, rating, clock),
+        rating=RatingRead.model_validate(rating) if rating is not None else None,
         offer=OfferSummary.model_validate(offer),
         store=StoreSummary.model_validate(store),
     )
@@ -127,6 +134,17 @@ async def update_me(
     return user
 
 
+@router.delete("/me", status_code=204)
+async def delete_me(
+    user: User = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    await accounts.delete_me(session, user, RealClock())  # rule 21
+    response = Response(status_code=204)
+    clear_auth_cookies(response)  # end the session
+    return response
+
+
 # --- Offers (public) ---
 
 
@@ -170,7 +188,21 @@ async def list_reservations(
     user: User = Depends(require_user), session: AsyncSession = Depends(get_session)
 ) -> list[ReservationRead]:
     rows = await reservations.list_mine(session, user)
-    return [_reservation_read(r, offer, store) for r, offer, store in rows]
+    rating_map = await ratings.map_for_user(session, user)
+    return [_reservation_read(r, offer, store, rating_map.get(r.id)) for r, offer, store in rows]
+
+
+@router.post("/reservations/{reservation_id}/rating", response_model=ReservationRead)
+async def rate_reservation(
+    reservation_id: uuid.UUID,
+    body: RatingCreate,
+    user: User = Depends(require_user),
+    session: AsyncSession = Depends(get_session),
+) -> ReservationRead:
+    await ratings.rate(session, user, reservation_id, body.stars, body.comment, RealClock())
+    reservation, offer, store = await reservations.get_mine(session, user, reservation_id)
+    rating = await ratings.get_for_reservation(session, reservation_id)
+    return _reservation_read(reservation, offer, store, rating)
 
 
 @router.post("/reservations/{reservation_id}/cancel", response_model=ReservationRead)
