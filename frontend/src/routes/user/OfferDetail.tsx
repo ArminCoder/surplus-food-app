@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ApiRequestError } from '../../api/client'
 import { userApi } from '../../api/user'
 import bs from '../../i18n/bs.json'
 import { bags, categoryColor, categoryLabel } from '../../lib/category'
+import { errorText } from '../../lib/errors'
 import { formatKm, timeOf } from '../../lib/format'
 import { useUser } from './UserContext'
 
@@ -109,11 +109,7 @@ export default function OfferDetail() {
           <p className="rounded-lg bg-neutral-100 p-3 text-sm text-neutral-600">
             {bs.user.detail.payNote}
           </p>
-          {reserve.isError && (
-            <p className="text-sm text-red-600">
-              {reserve.error instanceof ApiRequestError ? reserve.error.message : bs.common.error}
-            </p>
-          )}
+          {reserve.isError && <p className="text-sm text-red-600">{errorText(reserve.error)}</p>}
           <button
             type="button"
             onClick={onReserve}

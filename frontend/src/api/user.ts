@@ -36,6 +36,11 @@ export interface OfferListItem {
   distance_km: number | null
 }
 
+export interface Rating {
+  stars: number
+  comment: string | null
+}
+
 export interface Reservation {
   id: string
   status: string
@@ -45,6 +50,8 @@ export interface Reservation {
   created_at: string
   cancelled_at: string | null
   can_cancel: boolean
+  can_rate: boolean
+  rating: Rating | null
   offer: OfferSummary
   store: StoreSummary
 }
@@ -60,6 +67,9 @@ function post<T>(path: string, body: unknown): Promise<T> {
 
 export const userApi = {
   me: () => apiFetch<UserMe>('/api/v1/me'),
+  updateMe: (name: string) =>
+    apiFetch<UserMe>('/api/v1/me', { method: 'PATCH', body: JSON.stringify({ name }) }),
+  deleteMe: () => apiFetch<void>('/api/v1/me', { method: 'DELETE' }),
   requestOtp: (phone: string) => post<{ status: string }>('/api/v1/auth/otp/request', { phone }),
   verifyOtp: (phone: string, code: string) =>
     post<UserMe>('/api/v1/auth/otp/verify', { phone, code }),
@@ -76,4 +86,6 @@ export const userApi = {
   listReservations: () => apiFetch<Reservation[]>('/api/v1/reservations'),
   cancel: (reservationId: string) =>
     post<Reservation>(`/api/v1/reservations/${reservationId}/cancel`, {}),
+  rate: (reservationId: string, stars: number, comment: string | null) =>
+    post<Reservation>(`/api/v1/reservations/${reservationId}/rating`, { stars, comment }),
 }

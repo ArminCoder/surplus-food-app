@@ -36,7 +36,18 @@ function Card({ reservation }: { reservation: Reservation }) {
         <div className="text-xs text-neutral-500">
           {timeOf(offer.pickup_start)}–{timeOf(offer.pickup_end)}
         </div>
-        <div className="mt-1">{statusPill(reservation.status)}</div>
+        <div className="mt-1 flex items-center gap-2">
+          {statusPill(reservation.status)}
+          {reservation.rating ? (
+            <span className="text-xs text-amber-500">{'★'.repeat(reservation.rating.stars)}</span>
+          ) : (
+            reservation.can_rate && (
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+                {bs.user.mine.rateCta}
+              </span>
+            )
+          )}
+        </div>
       </div>
       <div className="font-semibold">
         {formatKm(reservation.price_snapshot * reservation.quantity)}

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { userApi } from '../../api/user'
 import bs from '../../i18n/bs.json'
+import { errorText } from '../../lib/errors'
 
 export default function LoginSheet({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient()
@@ -46,7 +47,7 @@ export default function LoginSheet({ onClose }: { onClose: () => void }) {
                 className="mt-1 w-full rounded border border-neutral-300 px-3 py-2"
               />
             </label>
-            {request.isError && <p className="text-sm text-red-600">{bs.user.login.error}</p>}
+            {request.isError && <p className="text-sm text-red-600">{errorText(request.error)}</p>}
             <div className="flex gap-2">
               <button
                 type="button"
@@ -83,7 +84,7 @@ export default function LoginSheet({ onClose }: { onClose: () => void }) {
                 className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-center text-lg tracking-widest"
               />
             </label>
-            {verify.isError && <p className="text-sm text-red-600">{bs.user.login.error}</p>}
+            {verify.isError && <p className="text-sm text-red-600">{errorText(verify.error)}</p>}
             <button
               type="submit"
               disabled={verify.isPending}

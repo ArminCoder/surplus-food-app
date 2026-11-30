@@ -1,10 +1,87 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { userApi } from '../../api/user'
+import { type Reservation, userApi } from '../../api/user'
 import bs from '../../i18n/bs.json'
 import { bags } from '../../lib/category'
+import { errorText } from '../../lib/errors'
 import { formatKm, timeOf } from '../../lib/format'
+
+function Stars({ value, onSelect }: { value: number; onSelect?: (n: number) => void }) {
+  return (
+    <div className="flex gap-1">
+      {[1, 2, 3, 4, 5].map((n) => {
+        const cls = n <= value ? 'text-amber-500' : 'text-neutral-300'
+        return onSelect ? (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onSelect(n)}
+            aria-label={String(n)}
+            className={`text-3xl leading-none ${cls}`}
+          >
+            ★
+          </button>
+        ) : (
+          <span key={n} className={`text-2xl leading-none ${cls}`}>
+            ★
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+function RatingSection({ reservation }: { reservation: Reservation }) {
+  const queryClient = useQueryClient()
+  const [stars, setStars] = useState(0)
+  const [comment, setComment] = useState('')
+
+  const submit = useMutation({
+    mutationFn: () => userApi.rate(reservation.id, stars, comment.trim() || null),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reservations'] }),
+  })
+
+  if (reservation.rating) {
+    return (
+      <div className="space-y-2 rounded-xl bg-white p-4 ring-1 ring-neutral-200">
+        <h2 className="font-semibold">{bs.user.rating.yourRating}</h2>
+        <Stars value={reservation.rating.stars} />
+        {reservation.rating.comment && (
+          <p className="text-sm text-neutral-600">{reservation.rating.comment}</p>
+        )}
+        <p className="text-sm text-emerald-700">{bs.user.rating.thanks}</p>
+      </div>
+    )
+  }
+
+  if (!reservation.can_rate) {
+    return <p className="text-sm text-neutral-500">{bs.user.rating.tooLate}</p>
+  }
+
+  return (
+    <div className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-neutral-200">
+      <h2 className="font-semibold">{bs.user.rating.title}</h2>
+      <Stars value={stars} onSelect={setStars} />
+      <textarea
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        placeholder={bs.user.rating.commentPlaceholder}
+        rows={2}
+        className="w-full rounded border border-neutral-300 px-3 py-2 text-sm"
+      />
+      {submit.isError && <p className="text-sm text-red-600">{errorText(submit.error)}</p>}
+      <button
+        type="button"
+        onClick={() => submit.mutate()}
+        disabled={stars === 0 || submit.isPending}
+        className="w-full rounded-xl bg-emerald-700 py-3 text-sm font-medium text-white disabled:opacity-50"
+      >
+        {submit.isPending ? bs.user.rating.submitting : bs.user.rating.submit}
+      </button>
+    </div>
+  )
+}
 
 export default function ReservationView() {
   const { id = '' } = useParams()
@@ -30,9 +107,22 @@ export default function ReservationView() {
     )
 
   const { offer, store } = reservation
-  const isCancelled = reservation.status.startsWith('cancelled')
+  const status = reservation.status
 
-  if (isCancelled) {
+  const info = (
+    <div className="divide-y divide-neutral-100 rounded-xl bg-white p-4 text-sm ring-1 ring-neutral-200">
+      <Row label={bs.user.reservation.store}>{store.name}</Row>
+      <Row label={bs.user.detail.pickup}>
+        {timeOf(offer.pickup_start)}–{timeOf(offer.pickup_end)}
+      </Row>
+      <Row label={bs.user.detail.address}>{store.address}</Row>
+      <Row label={bs.user.reservation.payInStore}>
+        {formatKm(reservation.price_snapshot * reservation.quantity)} ({bags(reservation.quantity)})
+      </Row>
+    </div>
+  )
+
+  if (status.startsWith('cancelled')) {
     return (
       <div className="space-y-4">
         <h1 className="text-xl font-semibold">{bs.user.reservation.cancelledTitle}</h1>
@@ -47,6 +137,33 @@ export default function ReservationView() {
     )
   }
 
+  if (status === 'picked_up') {
+    return (
+      <div className="space-y-4">
+        <span className="inline-block rounded-full bg-neutral-200 px-3 py-1 text-sm text-neutral-700">
+          {bs.user.reservation.pickedUpTitle}
+        </span>
+        <p className="text-sm text-neutral-500">{bs.user.reservation.pickedUpNote}</p>
+        {info}
+        <RatingSection reservation={reservation} />
+      </div>
+    )
+  }
+
+  if (status === 'no_show') {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold">{bs.user.reservation.noShowTitle}</h1>
+        <p className="text-sm text-neutral-500">{bs.user.reservation.noShowNote}</p>
+        {info}
+        <Link to="/" className="text-sm text-emerald-700">
+          {bs.user.reservation.backToOffers}
+        </Link>
+      </div>
+    )
+  }
+
+  // status === 'reserved'
   return (
     <div className="space-y-4">
       <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-sm text-emerald-800">
@@ -60,20 +177,11 @@ export default function ReservationView() {
         {reservation.pickup_code}
       </div>
 
-      <div className="divide-y divide-neutral-100 rounded-xl bg-white p-4 text-sm ring-1 ring-neutral-200">
-        <Row label={bs.user.reservation.store}>{store.name}</Row>
-        <Row label={bs.user.detail.pickup}>
-          {timeOf(offer.pickup_start)}–{timeOf(offer.pickup_end)}
-        </Row>
-        <Row label={bs.user.detail.address}>{store.address}</Row>
-        <Row label={bs.user.reservation.payInStore}>
-          {formatKm(reservation.price_snapshot * reservation.quantity)} ({bags(reservation.quantity)})
-        </Row>
-      </div>
+      {info}
 
       {reservation.can_cancel && (
         <>
-          {cancel.isError && <p className="text-sm text-red-600">{bs.common.error}</p>}
+          {cancel.isError && <p className="text-sm text-red-600">{errorText(cancel.error)}</p>}
           <button
             type="button"
             onClick={() => cancel.mutate()}

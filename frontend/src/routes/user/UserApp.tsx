@@ -8,7 +8,9 @@ import MapView from './MapView'
 import MyReservations from './MyReservations'
 import OfferDetail from './OfferDetail'
 import OffersList from './OffersList'
+import ProfileScreen from './ProfileScreen'
 import ReservationView from './ReservationView'
+import { PrivacyPage, TermsPage } from './StaticPages'
 import { UserContext } from './UserContext'
 
 export default function UserApp() {
@@ -30,6 +32,7 @@ export default function UserApp() {
     { to: '/', label: bs.user.nav.offers, end: true },
     { to: '/mapa', label: bs.user.nav.map, end: false },
     { to: '/moje', label: bs.user.nav.mine, end: false },
+    { to: '/profil', label: bs.user.nav.profile, end: false },
   ]
 
   return (
@@ -42,6 +45,9 @@ export default function UserApp() {
             <Route index element={<OffersList />} />
             <Route path="mapa" element={<MapView />} />
             <Route path="moje" element={<MyReservations />} />
+            <Route path="profil" element={<ProfileScreen />} />
+            <Route path="uslovi" element={<TermsPage />} />
+            <Route path="privatnost" element={<PrivacyPage />} />
             <Route path="ponuda/:id" element={<OfferDetail />} />
             <Route path="rezervacija/:id" element={<ReservationView />} />
           </Routes>
