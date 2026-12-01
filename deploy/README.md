@@ -85,14 +85,14 @@ The config references TLS certificate paths that do not exist yet, so let certbo
 create the cert and wire them in. Using the nginx plugin:
 
 ```bash
-sudo certbot --nginx -d mezabox.app
+sudo certbot --nginx -d mezabox.app -d www.mezabox.app
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
 If you prefer the webroot method (challenge files under `/var/www/certbot`),
 ensure that directory exists and is served by the HTTP server block (it is, in
 the provided config) and run `sudo certbot certonly --webroot -w /var/www/certbot
--d mezabox.app` instead, then reload nginx.
+-d mezabox.app -d www.mezabox.app` instead, then reload nginx.
 
 Visit `https://mezabox.app` — the app should load and `/api/v1/health`
 should return `{"status":"ok"}`.
